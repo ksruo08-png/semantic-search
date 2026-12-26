@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic Search</title>
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+  input, select, button { padding: 10px; margin: 4px 0; font-size: 1rem; }
+  #q { width: 100%; box-sizing: border-box; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 12px 0; }
+</style>
+<h1>Semantic Search</h1>
+<form id="form">
+  <input id="q" placeholder="Search by meaning..." required>
+  <input id="site" placeholder="Site, e.g. x.com">
+  <select id="category">
+    <option value="">Any category</option>
+    <option>research paper</option>
+    <option>news</option>
+  </select>
+  <input id="after" type="date">
+  <button>Search</button>
+</form>
+<div id="results"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    for (const id of ["q", "site", "category", "after"]) params.set(id, $(id).value);
+    $("results").textContent = "Searching...";
+    try {
+      const res = await fetch("/search?" + params);
+      if (!res.ok) {
+  const err = await res.json().catch(() => ({}));
+  $("results").textContent = err.detail || "Search failed. Please try again.";
+  return;
+}
+      const data = await res.json();
+      $("results").textContent = data.length ? "" : "No results. Try removing a filter.";
+      for (const r of data) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const link = document.createElement("a");
+        link.href = r.url;
+        link.textContent = r.title || r.url;
+        const text = document.createElement("p");
+        text.textContent = r.snippet;
+        card.append(link, text);
+        $("results").append(card);
+      }
+    } catch {
+      $("results").textContent = "Search failed. Please try again.";
+    }
+  };
+</script>
